@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Ponki Meet",
+  "version": "0.3.0",
+  "description": "Sends the Meet captions and chat you see to PonkiOS on this PC (127.0.0.1 only) and enters your scheduled classes.",
+  "permissions": ["storage", "contentSettings"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://meet.google.com/*"], "js": ["join.js", "chat.js", "content.js"], "run_at": "document_idle" }
+  ],
+  "action": { "default_title": "PonkiOS: captions" },
+  "options_ui": { "page": "options.html", "open_in_tab": true }
+}
