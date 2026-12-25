@@ -10,10 +10,12 @@ No graba audio ni video, no escribe en el chat, no abre enlaces y no responde po
 
 ## Instalar
 
-1. Desde la carpeta de PonkiOS ejecuta `./install.sh --meet`. Clona este repositorio en `~/ponki-meet`.
-2. Abre `brave://extensions` o `chrome://extensions`, activa el **Modo de desarrollador** y pulsa **Cargar descomprimida**.
-3. Elige la carpeta `~/ponki-meet/extension`.
-4. En PonkiOS ejecuta `uv run ponki classes token` y pega el token en **Detalles → Opciones de la extensión**.
+Usa el navegador predeterminado de la PC, Brave o Chrome, con la cuenta de tus clases abierta.
+
+1. Desde la carpeta de PonkiOS ejecuta `./install.sh --meet`. Clona este repositorio en `~/ponki-meet` y abre una página que te guía.
+2. Sigue los pasos: cargar la carpeta `~/ponki-meet/extension` y pulsar **Conectar**. No hay que copiar el token.
+
+Para abrir la guía otra vez: `uv run ponki classes setup`. Si prefieres hacerlo a mano, pega el token de `uv run ponki classes token` en **Detalles → Opciones de la extensión**.
 
 Para probarla con una reunión tuya: `uv run ponki classes attend --test ENLACE`.
 
