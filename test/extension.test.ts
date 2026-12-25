@@ -263,3 +263,75 @@ describe("the class chat", () => {
     expect(clicks).toEqual(["chat"]);
   });
 });
+
+describe("connecting from the setup page", () => {
+  type Reply = (v: unknown) => void;
+  const TOKEN = "t".repeat(43);
+  let saved: Record<string, unknown>;
+  let calls: { url: string; secret: string }[];
+  let given: unknown;
+  let listen: (m: object, s: object, reply: Reply) => boolean;
+
+  const pair = (url: string) =>
+    new Promise((resolve) => {
+      const later = listen({ kind: "pair", secret: "s3" }, { id: "me", url }, resolve);
+      if (!later) resolve("ignored");
+    });
+
+  beforeEach(() => {
+    saved = {};
+    calls = [];
+    given = { token: TOKEN, port: 8765 };
+    const nothing = { addListener: () => undefined };
+    const chrome = {
+      storage: {
+        local: {
+          get: async () => ({}),
+          set: async (v: object) => void Object.assign(saved, v),
+        },
+      },
+      tabs: { onRemoved: nothing },
+      action: { setBadgeText: () => undefined, setBadgeBackgroundColor: () => undefined },
+      runtime: {
+        id: "me",
+        getManifest: () => ({ version: "0.4.0" }),
+        onStartup: nothing,
+        onInstalled: nothing,
+        onMessage: { addListener: (f: typeof listen) => void (listen = f) },
+      },
+    };
+    const fetch = async (url: string, init: { headers: Record<string, string> }) => {
+      calls.push({ url, secret: init.headers.Authorization });
+      return { status: 200, json: async () => given };
+    };
+    new Function("chrome", "fetch", background)(chrome, fetch);
+  });
+
+  it("saves the token it gets from the page's own server", async () => {
+    expect(await pair("http://127.0.0.1:5000/ponki-meet#s3")).toBe(true);
+    expect(calls).toEqual([
+      { url: "http://127.0.0.1:5000/ponki-meet/pair", secret: "Bearer s3" },
+    ]);
+    expect(saved).toEqual({ token: TOKEN, port: 8765 });
+  });
+
+  it("ignores any other page", async () => {
+    for (const url of [
+      "https://127.0.0.1:5000/ponki-meet",
+      "http://127.0.0.1.evil.example/ponki-meet",
+      "http://127.0.0.1:5000/other",
+      `https://meet.google.com/${CODE}`,
+    ]) {
+      const result = await Promise.race([pair(url), new Promise((r) => setTimeout(r, 20, "none"))]);
+      expect(result).not.toBe(true);
+    }
+    expect(saved).toEqual({});
+  });
+
+  it("keeps what it had when the answer is not valid", async () => {
+    for (given of [{ token: "short", port: 8765 }, { token: TOKEN, port: 80 }, null]) {
+      expect(await pair("http://127.0.0.1:5000/ponki-meet")).toBe(false);
+    }
+    expect(saved).toEqual({});
+  });
+});

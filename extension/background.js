@@ -59,7 +59,38 @@ chrome.tabs.onRemoved.addListener(async (tab) => {
 chrome.runtime.onStartup.addListener(release);
 chrome.runtime.onInstalled.addListener(release);
 
+// The setup page's address on this PC, or null for any other page.
+function setupOrigin(url) {
+  const page = URL.canParse(url ?? "") ? new URL(url) : null;
+  const local = page?.protocol === "http:" && page.hostname === "127.0.0.1";
+  return local && page.pathname === "/ponki-meet" ? page.origin : null;
+}
+
+async function pair(origin, secret) {
+  try {
+    const response = await fetch(`${origin}/ponki-meet/pair`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
+      body: JSON.stringify({ version: chrome.runtime.getManifest().version }),
+    });
+    if (response.status !== 200) return false;
+    const { token, port } = await response.json();
+    if (typeof token !== "string" || token.length < 32) return false;
+    if (!Number.isInteger(port) || port < 1024 || port > 65535) return false;
+    await chrome.storage.local.set({ token, port });
+    badge("");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  const origin = sender.id === chrome.runtime.id ? setupOrigin(sender.url) : null;
+  if (origin && message.kind === "pair") {
+    pair(origin, String(message.secret)).then(reply);
+    return true;
+  }
   if (sender.id !== chrome.runtime.id || !sender.url?.startsWith("https://meet.google.com/")) {
     return false;
   }
